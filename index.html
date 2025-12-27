@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Music Literacy Flash Cards</title>
+
+  <style>
+    :root{
+      --pink:#EB559F;
+      --blue:#3EB8EA;
+      --green:#8CC63F;
+      --line:#e9e9ee;
+      --muted:#5a5a5a;
+      --shadow: 0 10px 30px rgba(0,0,0,.06);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:"Century Gothic","Trebuchet MS",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:#fff;
+      color:#111;
+    }
+
+    /* COMPACT LAYOUT (matches your ukulele flashcards) */
+    .wrap{
+      max-width:560px;
+      margin:0 auto;
+      padding:10px 10px 10px;
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin:2px 0 8px;
+    }
+    .brand{ display:flex; align-items:center; gap:8px; min-width:0; }
+
+    /* STANDARDIZED GYM LOGO (abstract staff + note) */
+    .logo{
+      position:relative;
+      width:32px;
+      height:32px;
+      border-radius:50%;
+      background:linear-gradient(135deg, var(--blue) 0%, var(--pink) 100%);
+      box-shadow:0 6px 14px rgba(0,0,0,.12);
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .logo .staff{
+      position:absolute;
+      top:8px;
+      left:6px;
+      right:6px;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      z-index:2;
+    }
+    .logo .staff span{
+      height:2px;
+      background:rgba(255,255,255,.92);
+      border-radius:2px;
+    }
+    .logo .note{
+      position:absolute;
+      bottom:7px;
+      left:50%;
+      transform:translateX(-50%) rotate(-18deg);
+      width:12px;
+      height:9px;
+      border-radius:50%;
+      background:#fff;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.32);
+      z-index:3;
+    }
+
+    .titles{ min-width:0; }
+    .titles h1{
+      margin:0;
+      font-size:14px;
+      line-height:1.1;
+      letter-spacing:.2px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .titles .sub{ margin-top:2px; font-size:11.5px; color:var(--muted); }
+
+    .btn{
+      border:1px solid var(--line);
+      background:#fff;
+      color:#111;
+      border-radius:999px;
+      padding:8px 10px;
+      font-size:12.5px;
+      cursor:pointer;
+      box-shadow:0 8px 18px rgba(0,0,0,.04);
+      font-family:inherit;
+      line-height:1;
+      white-space:nowrap;
+    }
+    .btn:active{ transform:translateY(1px); }
+    .btn-primary{
+      border:0;
+      color:#fff;
+      background:linear-gradient(135deg,var(--blue),var(--pink));
+    }
+    .btn-ghost{ box-shadow:none; }
+
+    .card{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:16px;
+      box-shadow:var(--shadow);
+      padding:9px;
+    }
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .status{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+    .muted{ color:var(--muted); font-size:11.5px; line-height:1.15; }
+
+    .pill{
+      font-size:11px;
+      border-radius:999px;
+      padding:5px 8px;
+      border:1px solid var(--line);
+      color:#222;
+      background:#fff;
+      white-space:nowrap;
+      line-height:1;
+    }
+    .bigScore{ font-size:16px; }
+
+    input[type="range"]{ width:140px; accent-color:var(--pink); }
+
+    .pillgroup{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .pillbtn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:999px;
+      padding:7px 9px;
+      font-size:12px;
+      cursor:pointer;
+      user-select:none;
+      line-height:1;
+      font-family:inherit;
+      white-space:nowrap;
+    }
+    .pillbtn.on{
+      border-color: transparent;
+      color:#fff;
+      background:linear-gradient(135deg,var(--blue),var(--pink));
+      box-shadow:0 8px 18px rgba(0,0,0,.06);
+    }
+
+    select{
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:7px 10px;
+      font-family:inherit;
+      font-size:12px;
+      background:#fff;
+      box-shadow:none;
+      outline:none;
+    }
+
+    .divider{ height:1px; background:var(--line); margin:7px 0; }
+
+    /* Flashcard: compact container but BIG notation inside */
+    .flashcard{
+      width:100%;
+      border:1px dashed #e6e6ee;
+      border-radius:16px;
+      background:#fff;
+      padding:3px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+    }
+    .flash-inner{
+      width: min(360px, 100%);
+      aspect-ratio: 1 / 1;
+      display:flex;
+      align-items:stretch;
+      justify-content:center;
+    }
+    #scoreBox{ width:100%; height:100%; }
+    #scoreBox svg{ display:block; margin:0 auto; }
+
+    .bottomRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+  </style>
+
+  <script src="https://unpkg.com/vexflow@4.2.5/build/cjs/vexflow.js"></script>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <div class="staff"><span></span><span></span><span></span></div>
+          <div class="note"></div>
+        </div>
+        <div class="titles">
+          <h1>Music Literacy Flash Cards</h1>
+          <div class="sub" id="subtitle">Mandolin • Treble clef</div>
+        </div>
+      </div>
+      <div class="status">
+        <button class="btn btn-ghost" id="btnNext">New</button>
+        <button class="btn btn-primary" id="btnListen">Listen</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="row">
+        <div class="status">
+          <select id="instrumentSel" aria-label="Instrument">
+            <option value="mandolin">Mandolin</option>
+            <option value="mandola">Mandola</option>
+            <option value="guitar">Guitar</option>
+            <option value="bass">Bass</option>
+          </select>
+
+          <div class="pillgroup" id="stringPills" aria-label="String selection"></div>
+        </div>
+
+        <div class="status">
+          <span class="pill bigScore">Correct: <strong id="score">0</strong></span>
+          <button class="btn btn-ghost" id="btnResetScore">Reset</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <div class="status">
+          <span class="muted"><strong>Tol</strong></span>
+          <input id="tolRange" type="range" min="10" max="80" step="5" value="35" />
+          <span class="pill" id="tolPill">±35¢</span>
+        </div>
+        <div class="status">
+          <span class="muted" id="micStatus">Mic: off</span>
+          <button class="btn btn-ghost" id="btnStop" disabled>Stop</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="flashcard" aria-label="Flash card area">
+        <div class="flash-inner">
+          <div id="scoreBox" aria-label="Flash card notation"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="bottomRow">
+        <div class="status">
+          <span class="pill" id="detNote">Detected: —</span>
+          <span class="pill" id="detCents">Cents: —</span>
+        </div>
+        <div class="muted">Correct → green + ding → next in 1s</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const VF = Vex.Flow;
+
+  // ------------------ Instrument configs ------------------
+  // We store WRITTEN notes for display (VexFlow keys).
+  // We also define how they SOUND for pitch matching:
+  // - mandolin: sounds as written
+  // - mandola : sounds as written
+  // - guitar  : sounds 8vb (one octave lower than written)
+  // - bass    : sounds 8vb (one octave lower than written)
+  const INSTRUMENTS = {
+    mandolin: {
+      label: "Mandolin",
+      clef: "treble",
+      soundsOctaveOffset: 0,     // targetMidi = writtenMidi + offset
+      strings: {
+        1: { label:"Str 1", notes:["e/5","f/5","g/5"] },
+        2: { label:"Str 2", notes:["a/4","b/4","c/5","d/5"] },
+        3: { label:"Str 3", notes:["d/4","e/4","f/4","g/4"] },
+        4: { label:"Str 4", notes:["g/3","a/3","b/3","c/4"] },
+      },
+      subtitle: "Mandolin • Treble clef"
+    },
+    mandola: {
+      label: "Mandola",
+      clef: "alto",
+      soundsOctaveOffset: 0,
+      strings: {
+        1: { label:"Str 1", notes:["a/4","b/4","c/5"] },
+        2: { label:"Str 2", notes:["d/4","e/4","f/4","g/4"] },
+        3: { label:"Str 3", notes:["g/3","a/3","b/3","c/4"] },
+        4: { label:"Str 4", notes:["c/3","d/3","e/3","f/3"] },
+      },
+      subtitle: "Mandola • Alto clef"
+    },
+    guitar: {
+      label: "Guitar",
+      clef: "treble",
+      soundsOctaveOffset: -12,   // sounds one octave lower than written
+      strings: {
+        1: { label:"Str 1", notes:["e/5","f/5","g/5"] },
+        2: { label:"Str 2", notes:["b/4","c/5","d/5"] },
+        3: { label:"Str 3", notes:["g/4","a/4"] },
+        4: { label:"Str 4", notes:["d/4","e/4","f/4"] },
+        5: { label:"Str 5", notes:["a/3","b/3","c/4"] },
+        6: { label:"Str 6", notes:["e/3","f/3","g/3"] },
+      },
+      subtitle: "Guitar • Treble clef"
+    },
+    bass: {
+      label: "Bass",
+      clef: "bass",
+      soundsOctaveOffset: -12,   // sounds one octave lower than written
+      strings: {
+        1: { label:"Str 1", notes:["g/3","a/3","b/3"] },
+        2: { label:"Str 2", notes:["d/3","e/3","f/3"] },
+        3: { label:"Str 3", notes:["a/2","b/2","c/3"] },
+        4: { label:"Str 4", notes:["e/2","f/2","g/2"] },
+      },
+      subtitle: "Bass • Bass clef"
+    }
+  };
+
+  // Stem thresholds: "stems down if notehead is on middle line or above"
+  // We implement as MIDI thresholds at the middle line of each clef:
+  // treble middle line = B4 (71)
+  // alto middle line   = C4 (60)
+  // bass middle line   = D3 (50)
+  const STEM_THRESHOLD = { treble: 71, alto: 60, bass: 50 };
+
+  // ------------------ Pitch parsing helpers ------------------
+  function parseKey(key){
+    const [p, octStr] = key.split("/");
+    const letter = p[0].toLowerCase();
+    const acc = p.slice(1);
+    const octave = parseInt(octStr, 10);
+    return { letter, acc, octave };
+  }
+  const NOTE_TO_SEMITONE = { c:0, d:2, e:4, f:5, g:7, a:9, b:11 };
+  const ACC_TO_DELTA = { "#":1, "b":-1 };
+
+  function vexKeyToMidiWritten(key){
+    const { letter, acc, octave } = parseKey(key);
+    let semi = NOTE_TO_SEMITONE[letter];
+    for(const ch of acc){
+      if(ACC_TO_DELTA[ch] != null) semi += ACC_TO_DELTA[ch];
+    }
+    semi = (semi % 12 + 12) % 12;
+    return (octave + 1) * 12 + semi;
+  }
+
+  function midiToFreq(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+  function centsOff(f, midi){ return 1200 * Math.log2(f / midiToFreq(midi)); }
+  function freqToMidi(f){ return Math.round(69 + 12 * Math.log2(f / 440)); }
+  function midiToName(m){
+    const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    const n = names[m % 12];
+    const oct = Math.floor(m/12) - 1;
+    return `${n}${oct}`;
+  }
+  function randInt(max){ return Math.floor(Math.random() * max); }
+  function clearNode(node){ while(node.firstChild) node.removeChild(node.firstChild); }
+
+  // ------------------ UI refs ------------------
+  const instrumentSel = document.getElementById("instrumentSel");
+  const subtitle = document.getElementById("subtitle");
+  const stringPills = document.getElementById("stringPills");
+  const scoreBox = document.getElementById("scoreBox");
+
+  const micStatus = document.getElementById("micStatus");
+  const detNote = document.getElementById("detNote");
+  const detCents = document.getElementById("detCents");
+
+  const btnListen = document.getElementById("btnListen");
+  const btnStop = document.getElementById("btnStop");
+  const btnNext = document.getElementById("btnNext");
+  const btnResetScore = document.getElementById("btnResetScore");
+  const scoreEl = document.getElementById("score");
+
+  const tolRange = document.getElementById("tolRange");
+  const tolPill = document.getElementById("tolPill");
+  let toleranceCents = Number(tolRange.value);
+
+  // ------------------ State ------------------
+  let currentInstrumentKey = "mandolin";
+  let currentClef = INSTRUMENTS[currentInstrumentKey].clef;
+
+  let selectedStrings = new Set([1]); // default string 1
+  let currentKeyWritten = null;
+  let currentTargetMidi = null;       // target SOUNDING midi for matching
+  let lastTargetMidi = null;
+
+  let score = 0;
+  let cardSolved = false;
+  let cardLock = false;
+
+  function stemDirForMidi(clef, midiWritten){
+    const th = STEM_THRESHOLD[clef] ?? 71;
+    return (midiWritten >= th) ? -1 : 1;
+  }
+
+  function buildPool(){
+    const cfg = INSTRUMENTS[currentInstrumentKey];
+    const base = [];
+    for(const s of selectedStrings){
+      const item = cfg.strings[s];
+      if(item) base.push(...item.notes);
+    }
+    return Array.from(new Set(base));
+  }
+
+  // ------------------ String pills (multi-select) ------------------
+  function setPillState(btn, on){
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function rebuildStringPills(){
+    clearNode(stringPills);
+    const cfg = INSTRUMENTS[currentInstrumentKey];
+    const keys = Object.keys(cfg.strings).map(n => Number(n)).sort((a,b)=>a-b);
+
+    // default selection: string 1 only, unless current selection has overlap
+    const overlap = new Set([...selectedStrings].filter(s => cfg.strings[s]));
+    selectedStrings = overlap.size ? overlap : new Set([keys[0]]);
+
+    for(const s of keys){
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pillbtn";
+      b.textContent = cfg.strings[s].label;
+      b.dataset.s = String(s);
+
+      setPillState(b, selectedStrings.has(s));
+
+      b.addEventListener("click", () => {
+        if(selectedStrings.has(s)){
+          if(selectedStrings.size === 1) return;
+          selectedStrings.delete(s);
+        } else {
+          selectedStrings.add(s);
+        }
+        [...stringPills.querySelectorAll(".pillbtn")].forEach(btn => {
+          const sn = Number(btn.dataset.s);
+          setPillState(btn, selectedStrings.has(sn));
+        });
+        newCard(true);
+      });
+
+      stringPills.appendChild(b);
+    }
+  }
+
+  // ------------------ Rendering (big clef/staff/note, compact window) ------------------
+  function renderCard(colorState){
+    clearNode(scoreBox);
+
+    const containerW = Math.max(280, scoreBox.clientWidth || 360);
+    const containerH = Math.max(280, scoreBox.clientHeight || containerW);
+
+    const SCALE = 3.7;
+
+    const renderer = new VF.Renderer(scoreBox, VF.Renderer.Backends.SVG);
+    renderer.resize(containerW, containerH);
+    const ctx = renderer.getContext();
+
+    ctx.scale(SCALE, SCALE);
+
+    const w = containerW / SCALE;
+    const h = containerH / SCALE;
+
+    const desiredStaveW = 185;
+    const staveW = Math.min(desiredStaveW, w - 8);
+    const x = (w - staveW) / 2;
+
+    const y = (h / 2) - 66;
+
+    const stave = new VF.Stave(x, y, staveW);
+    if(stave.setOptions) stave.setOptions({ spacing_between_lines_px: 12 });
+    stave.addClef(currentClef);
+    stave.setContext(ctx).draw();
+
+    if(!currentKeyWritten) return;
+
+    const { acc } = parseKey(currentKeyWritten);
+    const note = new VF.StaveNote({ clef: currentClef, keys:[currentKeyWritten], duration:"q" });
+
+    const midiW = vexKeyToMidiWritten(currentKeyWritten);
+    note.setStemDirection(stemDirForMidi(currentClef, midiW));
+
+    if(acc){
+      note.addModifier(new VF.Accidental(acc), 0);
+    }
+
+    const g = getComputedStyle(document.documentElement).getPropertyValue("--green").trim();
+    const p = getComputedStyle(document.documentElement).getPropertyValue("--pink").trim();
+
+    if(colorState === "correct"){
+      note.setStyle({ fillStyle:g, strokeStyle:g, lineWidth:2.6 });
+    } else if(colorState === "target"){
+      note.setStyle({ fillStyle:p, strokeStyle:p, lineWidth:2.4 });
+    } else {
+      note.setStyle({ fillStyle:"#111", strokeStyle:"#111", lineWidth:2.4 });
+    }
+
+    const voice = new VF.Voice({ num_beats:1, beat_value:4 });
+    voice.addTickables([note]);
+
+    const fmt = new VF.Formatter();
+    if(fmt.setSoftmaxFactor) fmt.setSoftmaxFactor(1000);
+    fmt.joinVoices([voice]).formatToStave([voice], stave, { padding: 24 });
+
+    voice.draw(ctx, stave);
+  }
+
+  // ------------------ Card logic ------------------
+  function newCard(forceDifferent=false){
+    const pool = buildPool();
+    if(pool.length === 0) return;
+
+    let nextKey = pool[randInt(pool.length)];
+    if(forceDifferent && pool.length > 1){
+      while(nextKey === currentKeyWritten){
+        nextKey = pool[randInt(pool.length)];
+      }
+    }
+
+    const cfg = INSTRUMENTS[currentInstrumentKey];
+    currentKeyWritten = nextKey;
+
+    const writtenMidi = vexKeyToMidiWritten(nextKey);
+    currentTargetMidi = writtenMidi + cfg.soundsOctaveOffset;
+
+    cardSolved = false;
+    cardLock = false;
+    renderCard("target");
+  }
+
+  // ------------------ Ding ------------------
+  let audioCtx = null;
+  function ding(){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = audioCtx || new AC();
+
+      const o1 = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const g = ctx.createGain();
+
+      o1.type = "sine";
+      o2.type = "triangle";
+      o1.frequency.value = 880;
+      o2.frequency.value = 1320;
+
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+
+      o1.connect(g); o2.connect(g);
+      g.connect(ctx.destination);
+
+      o1.start(); o2.start();
+      o1.stop(ctx.currentTime + 0.24);
+      o2.stop(ctx.currentTime + 0.24);
+
+      if(!audioCtx){
+        setTimeout(() => { try{ ctx.close(); }catch(e){} }, 350);
+      }
+    } catch(e){}
+  }
+
+  function markCorrectAndAdvance(){
+    if(cardSolved) return;
+    cardSolved = true;
+    cardLock = true;
+
+    renderCard("correct");
+    score += 1;
+    scoreEl.textContent = String(score);
+    ding();
+
+    setTimeout(() => {
+      lastTargetMidi = currentTargetMidi;
+      newCard(false);
+    }, 1000);
+  }
+
+  // ------------------ YIN pitch detection ------------------
+  function yinPitch(buf, sampleRate) {
+    const SIZE = buf.length;
+
+    let mean = 0;
+    for (let i = 0; i < SIZE; i++) mean += buf[i];
+    mean /= SIZE;
+
+    const x = new Float32Array(SIZE);
+    for (let i = 0; i < SIZE; i++) x[i] = buf[i] - mean;
+
+    let rms = 0;
+    for (let i = 0; i < SIZE; i++) rms += x[i] * x[i];
+    rms = Math.sqrt(rms / SIZE);
+    if (rms < 0.003) return { freq: -1, rms };
+
+    const maxTau = Math.floor(SIZE / 2);
+    const diff = new Float32Array(maxTau);
+
+    for (let tau = 1; tau < maxTau; tau++) {
+      let sum = 0;
+      for (let i = 0; i < maxTau; i++) {
+        const d = x[i] - x[i + tau];
+        sum += d * d;
+      }
+      diff[tau] = sum;
+    }
+
+    const cmnd = new Float32Array(maxTau);
+    cmnd[0] = 1;
+    let runningSum = 0;
+    for (let tau = 1; tau < maxTau; tau++) {
+      runningSum += diff[tau];
+      cmnd[tau] = diff[tau] * tau / (runningSum || 1e-9);
+    }
+
+    const threshold = 0.12;
+    let tauEstimate = -1;
+    for (let tau = 2; tau < maxTau; tau++) {
+      if (cmnd[tau] < threshold) {
+        while (tau + 1 < maxTau && cmnd[tau + 1] < cmnd[tau]) tau++;
+        tauEstimate = tau;
+        break;
+      }
+    }
+    if (tauEstimate === -1) return { freq: -1, rms };
+
+    const tau = tauEstimate;
+    const x0 = (tau > 1) ? cmnd[tau - 1] : cmnd[tau];
+    const x1 = cmnd[tau];
+    const x2 = (tau + 1 < maxTau) ? cmnd[tau + 1] : cmnd[tau];
+    const denom = (2 * x1 - x2 - x0);
+    const shift = denom ? (x2 - x0) / (2 * denom) : 0;
+    const betterTau = tau + shift;
+
+    const freq = sampleRate / betterTau;
+    return { freq, rms };
+  }
+
+  // ------------------ Dynamic frequency range (per instrument) ------------------
+  function currentFreqBounds(){
+    const cfg = INSTRUMENTS[currentInstrumentKey];
+    const pool = buildPool();
+    if(!pool.length) return { min: 40, max: 2000 };
+
+    let minMidi = Infinity;
+    let maxMidi = -Infinity;
+
+    for(const k of pool){
+      const m = vexKeyToMidiWritten(k) + cfg.soundsOctaveOffset;
+      minMidi = Math.min(minMidi, m);
+      maxMidi = Math.max(maxMidi, m);
+    }
+
+    // Add headroom
+    const minF = midiToFreq(minMidi) * 0.80;
+    const maxF = midiToFreq(maxMidi) * 1.25;
+    return { min: Math.max(30, minF), max: Math.min(3000, maxF) };
+  }
+
+  // ------------------ Gating ------------------
+  const ACCEPT_COOLDOWN_MS = 35;
+  const HOLD_MIN_RMS = 0.0032;
+  const ATTACK_MIN_RMS = 0.0048;
+  const ATTACK_RISE = 1.08;
+
+  let smoothedRms = 0;
+  let prevSmoothedRms = 0.0001;
+  let lastAcceptTime = 0;
+
+  let analyser = null;
+  let mediaStream = null;
+  let rafId = null;
+
+  function tick(){
+    if(!analyser) return;
+
+    const buf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(buf);
+
+    const { freq, rms } = yinPitch(buf, audioCtx.sampleRate);
+
+    smoothedRms = 0.60 * smoothedRms + 0.40 * rms;
+    const riseFactor = smoothedRms / Math.max(prevSmoothedRms, 0.0001);
+    const isAttack = (smoothedRms >= ATTACK_MIN_RMS) && (riseFactor >= ATTACK_RISE);
+    prevSmoothedRms = smoothedRms;
+
+    const { min, max } = currentFreqBounds();
+
+    if(freq !== -1 && freq >= min && freq <= max){
+      const detectedMidi = freqToMidi(freq);
+      detNote.textContent = `Detected: ${midiToName(detectedMidi)}`;
+
+      if(!cardSolved && !cardLock && currentTargetMidi != null){
+        const cents = centsOff(freq, currentTargetMidi);
+        detCents.textContent = `Cents: ${Math.round(cents)}`;
+
+        const inTune = Math.abs(cents) <= toleranceCents;
+        const loudEnough = smoothedRms >= HOLD_MIN_RMS;
+
+        // if same target repeats, require new attack
+        const isRepeatTarget = (lastTargetMidi != null && currentTargetMidi === lastTargetMidi);
+        const repeatGate = !isRepeatTarget || isAttack;
+
+        const good = inTune && loudEnough && repeatGate;
+
+        const now = performance.now();
+        if(good && (now - lastAcceptTime) >= ACCEPT_COOLDOWN_MS){
+          lastAcceptTime = now;
+          markCorrectAndAdvance();
+        }
+      }
+    } else {
+      detCents.textContent = "Cents: —";
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  async function startListening(){
+    try{
+      btnListen.disabled = true;
+      micStatus.textContent = "Mic: asking…";
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+      });
+
+      const src = audioCtx.createMediaStreamSource(mediaStream);
+
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 60;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1800;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0.0;
+
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(analyser);
+
+      micStatus.textContent = "Mic: on";
+      btnStop.disabled = false;
+      btnListen.textContent = "Listening";
+
+      smoothedRms = 0; prevSmoothedRms = 0.0001; lastAcceptTime = 0;
+      rafId = requestAnimationFrame(tick);
+    } catch(err){
+      console.error(err);
+      micStatus.textContent = "Mic: blocked";
+      btnListen.disabled = false;
+      btnListen.textContent = "Listen";
+    }
+  }
+
+  function stopListening(){
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+
+    if(mediaStream){
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    if(audioCtx){
+      audioCtx.close();
+      audioCtx = null;
+    }
+    analyser = null;
+
+    micStatus.textContent = "Mic: off";
+    btnStop.disabled = true;
+    btnListen.disabled = false;
+    btnListen.textContent = "Listen";
+  }
+
+  // ------------------ UI wiring ------------------
+  tolRange.addEventListener("input", (e) => {
+    toleranceCents = Number(e.target.value);
+    tolPill.textContent = `±${toleranceCents}¢`;
+  });
+
+  btnListen.addEventListener("click", () => startListening());
+  btnStop.addEventListener("click", () => stopListening());
+
+  btnNext.addEventListener("click", () => {
+    lastTargetMidi = currentTargetMidi;
+    newCard(true);
+  });
+
+  btnResetScore.addEventListener("click", () => {
+    score = 0;
+    scoreEl.textContent = "0";
+  });
+
+  instrumentSel.addEventListener("change", () => {
+    currentInstrumentKey = instrumentSel.value;
+    const cfg = INSTRUMENTS[currentInstrumentKey];
+    currentClef = cfg.clef;
+    subtitle.textContent = cfg.subtitle;
+
+    rebuildStringPills();
+    lastTargetMidi = null;
+    newCard(true);
+  });
+
+  let resizeT = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => renderCard(cardSolved ? "correct" : "target"), 120);
+  });
+
+  // ------------------ Init ------------------
+  tolPill.textContent = `±${toleranceCents}¢`;
+  subtitle.textContent = INSTRUMENTS[currentInstrumentKey].subtitle;
+  rebuildStringPills();
+  newCard(false);
+
+})();
+</script>
+</body>
+</html>
